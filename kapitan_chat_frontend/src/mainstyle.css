@@ -526,10 +526,82 @@ body {
     background-color: #c3c3c3e2;
 }
 
+.editbutton{
+    background-color: rgba(217, 217, 217, 0.35);
+    width: 70px;
+    height: 40px;
+    border: none;
+    border-radius: 10px;
+
+    color: mintcream;
+    font-size: 20px;
+    font-family: "Inter", sans-serif;
+    font-weight: bold;
+
+    
+}
+
+.editbutton:hover{
+    background-color: rgba(217, 217, 217, 0.5);
+}
+
+.deletebutton{
+    background-color: rgba(79, 5, 5, 0.35);
+    width: 70px;
+    height: 40px;
+    border: none;
+    border-radius: 10px;
+
+    color: mintcream;
+    font-size: 20px;
+    font-family: "Inter", sans-serif;
+    font-weight: bold;
+}
+
+.deletebutton:hover{
+    color: red;
+}
+
 :root[data-bs-theme="dark"] {
         * {
     box-sizing: border-box;
 }
+
+.editbutton{
+    background-color: rgba(217, 217, 217, 0.35);
+    width: 70px;
+    height: 40px;
+    border: none;
+    border-radius: 10px;
+
+    color: mintcream;
+    font-size: 20px;
+    font-family: "Inter", sans-serif;
+    font-weight: bold;
+
+    
+}
+
+.editbutton:hover{
+    background-color: rgba(217, 217, 217, 0.5);
+}
+
+.deletebutton{
+    background-color: rgba(132, 96, 96, 0.35);
+    width: 70px;
+    height: 40px;
+    border: none;
+    border-radius: 10px;
+    color: mintcream;
+    font-size: 20px;
+    font-family: "Inter", sans-serif;
+    font-weight: bold;
+}
+
+.deletebutton:hover{
+    color: red;
+}
+
 
 body {
     background: #001b92;
@@ -1267,4 +1339,131 @@ img{
   width: 8px;             
   background: rgba(216, 9, 9, 0.2);
   cursor: col-resize;      /* курсор как у разделителя */
+}
+
+
+.emoji-wrapper {
+  position: relative;
+  display: inline-block;
+}
+
+.emoji-picker {
+  position: absolute;
+  bottom: 150%;     /* под кнопкой */
+  right: 0;
+}
+@keyframes group-channel-buttons-fade{
+    to{
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.group-channel-buttons{
+    position: absolute;
+    bottom: 40px;
+
+    opacity: 0;
+    transform: translateY(50px);
+
+    animation: group-channel-buttons-fade 0.3s ease 2s forwards ;
+
+    width: 405px;
+    display: flex;
+    flex-direction: row;
+    justify-content: space-between;
+}
+
+.group-channel-buttons button{
+    background-color: rgba(217, 217, 217, 0.35);
+    width: 185px;
+    height: 55px;
+    border: none;
+    border-radius: 10px;
+
+    color: mintcream;
+    font-size: 20px;
+    font-family: "Inter", sans-serif;
+    font-weight: bold;
+
+    box-shadow: 0px 4px 10px rgba(0, 0, 0, 0.25);
+}
+
+.create-group-channel-cancel{
+    color: mintcream;
+    text-decoration: underline;
+    font-size: 32px;
+    position: absolute;
+    bottom: 40px;
+    right: 40px;
+}
+
+.settings-item{
+    width: 100%;
+    border: 2px solid black;
+    display: flex;
+    flex-direction: column;
+    padding: 20px;
+    align-items: center;
+    gap: 20px;
+    border-radius: 10px;
+}
+
+.profile-settings-window{
+    position: absolute;
+    left: 0;
+    top: 0;
+
+    height: 100%;
+    width: 100%;
+
+    background-color: rgba(0, 0, 0, 0.35);
+    backdrop-filter: blur(5px);
+
+    justify-content: center;
+    align-items: center;
+}
+
+.profile-settings-form{
+    background-color: rgba(217, 217, 217, 0.35);
+    width: 1000px;
+    height: 825px;
+    border-radius: 10px;
+
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 25px;
+    padding: 30px;
+}
+
+.profile-settings-form input, .profile-settings-form textarea{
+    outline: none;
+    width: 500px;
+    font-size: 32px;
+    font-family: 'Inter', sans-serif;
+    border: none;
+    border-radius: 10px;
+    padding: 10px;
+    background-color: rgba(217, 217, 217, 0.55);
+    color: mintcream;
+}
+
+.profile-settings-form input::placeholder{
+    color: mintcream;
+}
+
+.bio-input{
+    height: 300px;
+    vertical-align: top;
+}
+
+.bio-input::placeholder{
+    color: mintcream;
+}
+
+.profile-settings-profile-picture{
+    width: 150px;
+    height: 150px;
+    border-radius: 50%;
 }

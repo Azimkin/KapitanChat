@@ -1,4 +1,3 @@
-
 import { 
   createContext, useState, useEffect, useContext, useRef
 } from "react";
@@ -10,7 +9,11 @@ const context = createContext({});
 
 export default function AuthContext({ children }) {
 
+  const env = import.meta.env
 
+  const BASEAPI = env.VITE_BASEAPI
+  const BASE_WS_URL =  env.VITE_BASE_WS_URL
+  const BASE_FMS_URL = env.VITE_BASE_FMS_URL
 
   // Оголошення змінних/хуків
 
@@ -24,12 +27,23 @@ export default function AuthContext({ children }) {
   const [userid, setUserid] = useState(1);
   const [me, setMe] = useState({});
 
+  const [chatId, setChatId] = useState(null);
+  const [secondchatId, setSecondChatId] = useState(null);
+
+  const [userSearchActive, setUserSearchActive] = useState(false); 
+  const [messageSearchActive, setMessageSearchActive] = useState(false); 
+  const [groupchatUserSearchActive, setGroupchatUserSearchActive] = useState(false); 
+
+  const [profileSettingsShow, setProfileSettingsShow] = useState(false);
+
+  const [addGroupUsers, setAddGroupUsers] = useState([]);
+
   const [langChoiceList, setLangChoiceList] = useState([]);
   
   const [local, setLocal] = useState({});
 
   //theme true is dark false is light
-  const [settingparams, setSettingparams] = useState({user:1,language:"en",theme:false});
+  const [settingparams, setSettingparams] = useState({user:null,language:"en",theme:false});
 
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   // const [chatList, setChatList] = useState([
@@ -43,28 +57,34 @@ export default function AuthContext({ children }) {
   //             userId:2},
   //     ]);
   const [chatList, setChatList] = useState([]);
+
+  // вебсокет
+  const wsRef = useRef(null);
+  const [wsError, setWsError] = useState(null);
+
   
-  
-  const SETTINGSURL = `http://127.0.0.1:8000/api/settings/${userid}/`;
-  const BASEAPI ="http://127.0.0.1:8000/api/"
-  const BASE_WS_URL = `ws://127.0.0.1:8000/` 
 
   // Кінець оголошення змінних/хуків
 
 
+  const [isEdit, setIsEdit] = useState(false);
+  const [editMessage, setEditMessage] = useState({});
 
   // Функції
 
-  async function getSettings (url = SETTINGSURL) {
-    const res = await axios.get(url);
-    return res.data;
+  function SettingsApi(URL =`${BASEAPI}settings/`){
+    const api = axios.create({
+      baseURL: URL,
+      headers: {
+        Authorization: `Bearer ${JWTaccessToken}`,
+      }
+    })
+    return{
+    get: async (id) => api.get(`${id}/`).then((res) => res.data),
+    put: async (id, data) => api.put(`${id}/`, data).then((res) => res.data),
+    post: async (data) => api.post('', data).then((res) => res.data),
   }
-
-  async function putSettings (url = SETTINGSURL) {
-    const res = await axios.put(url, settingparams);
-    console.log(res.data);
-    return res.data;
-  }
+}
 
   function UserApi(URL =`${BASEAPI}users/`){
     const api = axios.create({
@@ -96,7 +116,7 @@ export default function AuthContext({ children }) {
     })
 
     return{
-      getList: async () => api.get('').then((res) => res.data),
+      getList: async () => api.get('?reverse=true').then((res) => res.data),
       get: async (id) => api.get(`${id}/`).then((res) => res.data),
       post: async (data) => api.post('', data).then((res) => res.data),
 
@@ -125,22 +145,33 @@ export default function AuthContext({ children }) {
 
   async function GetChatList() {
     console.log('GetChatList');
-    const me = await UserApi().getMe();
-        setMe(me);
-        setUserid(me.id);
-        console.log('me',me);
+    const mee = await UserApi().getMe();
+    console.log('mee',mee);
+        setMe(mee);
+        setUserid(mee.id);
+        console.log('me',mee);
         
-        
+        SettingsApi().get(mee.id).then((res) => {
+          console.log('Settings fetched successfully:', res);
+          setSettingparams({user:mee.id, theme:res.theme, language:res.language});
+          console.log('res.language_choices',res.language_choices);
+          setLangChoiceList([...res.language_choices]);
+        })
+        .catch((error) => {
+          SettingsApi().post({user:mee.id, theme:false, language:'en-US'}).then((res) => {
+             setSettingparams({user:mee.id, theme:res.theme, language:res.language});
+            setLangChoiceList(...res.language_choices);
+          })
+          .catch((error) => {
+            console.error('Error creating settings:', error);
+          });
+        });
         const chat = await ChatApi().getList();
 
         const finalchat = await Promise.all(
           chat.map(async (item) =>
           {
-            const users = item.users;
-            const anotherUserid = users.find((u) => u != me.id)
-            const anotherUser = await UserApi().get(anotherUserid)
-            console.log('anotherUser',anotherUser)
-            return {...item, active:false,name: anotherUser.username}
+            return {...item, active:false}
           })
         );
         setChatList(finalchat)
@@ -148,16 +179,13 @@ export default function AuthContext({ children }) {
         console.log('finalchat',finalchat);
   }
 
+  useEffect(() => {
+    console.log('langChoiceList',langChoiceList);
+  },[langChoiceList])
 
   //первоначальная загрузка
   useEffect(() => {
-    console.log('AuthProvider useEffect START');
     try {
-      getSettings().then((res) => {
-        setLangChoiceList(res.language_choices);
-        setLocal(res.locale);
-        setSettingparams({user:res.user,language:res.language,theme:res.theme});
-      });
       (async()=>
       {
         let access  = localStorage.getItem('access');
@@ -216,6 +244,8 @@ export default function AuthContext({ children }) {
   useEffect(() => {
     (async () => {
       GetChatList();
+
+    
     })();
     
   },[JWTaccessToken]);
@@ -223,8 +253,9 @@ export default function AuthContext({ children }) {
 
   const first = useRef(true);
   useEffect(() => {
+    setLocal(settingparams.local);
     if (first.current) { first.current = false; return; }
-    putSettings();
+    SettingsApi().put(settingparams.id, settingparams);
   }, [settingparams]);
 
   useEffect(() => {
@@ -236,9 +267,55 @@ export default function AuthContext({ children }) {
     setIsAuthenticated(auth);
   }, []);
 
+
+  useEffect(() => {
+    const ws = new WebSocket(`${BASE_WS_URL}ws/chat?token=${JWTaccessToken}`);
+    wsRef.current = ws;
+
+    ws.addEventListener("open", () => {
+      console.log("WS open");
+      if (!userid) console.warn("user not found");
+    });
+
+    ws.addEventListener("message", (ev) => {
+
+        
+      try {
+        const payload = JSON.parse(ev.data);
+        
+      } catch (e) {
+        console.warn("bad WS message", e);
+      }
+    });
+
+
+    ws.addEventListener("error", (e) => {
+      console.error("WS error", e);
+      const h1 = document.getElementById("status");
+      if (h1) h1.textContent = "Error WS";
+    });
+
+    ws.addEventListener("close", () => console.log("WS close"));
+    return () => ws.close();
+
+    
+
+    
+  }, [BASE_WS_URL, JWTaccessToken]); 
+
+  wsRef.c
   const login = () => {
     localStorage.setItem("isAuthenticated", "true");
     setIsAuthenticated(true);
+    (async () => {
+      mee = await UserApi().getMe();
+      let settingParams = {
+        user: mee.id,
+        language: 'en-US',
+        theme: false
+      }
+      setSettingparams(postSettings(settingParams));
+    })
    
   };
 
@@ -249,6 +326,11 @@ export default function AuthContext({ children }) {
 
   // Закінчення функцій
 
+
+  useEffect(()=>{
+    console.log('isEdit editMessage',isEdit,editMessage);
+
+  },[isEdit,editMessage]);
 
 
   // Готування даних для передачі у контекст
@@ -261,6 +343,14 @@ export default function AuthContext({ children }) {
 
     userid,
     me,
+    setMe,
+
+    chatId,
+    setChatId,
+    secondchatId,
+    setSecondChatId,
+
+    GetChatList,
     
     chatList,
     setChatList,
@@ -281,7 +371,33 @@ export default function AuthContext({ children }) {
 
     JWTaccessToken,
     JWTrefreshToken,
-    setToken
+
+    userSearchActive,
+    setUserSearchActive,
+    messageSearchActive,
+    setMessageSearchActive,
+    groupchatUserSearchActive,
+    setGroupchatUserSearchActive,
+
+    addGroupUsers,
+    setAddGroupUsers,
+
+    getImageHash,
+    getImage,
+
+    profileSettingsShow,
+    setProfileSettingsShow,
+
+    login,
+
+    // Вебсокет
+    wsRef,
+    wsError,
+
+    editMessage,
+    setEditMessage,
+    isEdit,
+    setIsEdit
   }
 
   // Кінець готування об'єкту

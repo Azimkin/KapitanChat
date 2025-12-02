@@ -8,7 +8,20 @@ import React, { useEffect } from "react";
  *
  * @returns {React.Component} - компонент для отображения списка чатов
  */
-export default function ChatList({chatList,setChatId,setSecondChatId}) {
+    export default function ChatList({
+        chatList,
+        setChatId,
+        isUser=false,
+        isNewChat=false, 
+        forGroupchat=false,
+        setSecondChatId,
+
+        setShowMenu,
+    }) {
+    const { ChatApi, me, setUserSearchActive, GetChatList, addGroupUsers, setAddGroupUsers, getImage } = useAuth();
+
+    console.log('ChatList:', chatList);
+
     useEffect(() => {}, [chatList]);
 
 /**
@@ -30,15 +43,20 @@ export default function ChatList({chatList,setChatId,setSecondChatId}) {
     }
     return (
         <>
-        
-        {chatList.length === 0? (
-            <h1 className="no-chats">No chats</h1>
-        ) : (
-            <div className="chats-container">
-                
-                {chatList.map((chat) => (
-                    <div className={`chat-item${chat.active ? " active" : ""}`} key={chat.id} onClick={(e) =>handleChatClick(e,chat.id)}>
-                        
+        {chatList.length === 0?(<h1 className="no-chats">No chats found</h1>):(
+            <div className="chats-container" style={{marginTop: (!isNewChat && !forGroupchat && !isUser) ? "15px" : 0}}>
+            {
+            chatList.map((chat, i) => (
+                <div 
+                    className={`chat-item${chat.active ? " active" : ""}`} 
+                    key={chat.id} 
+                    onClick={(e)=>{handleChatClick(e, chat.id, chat); setShowMenu(false)}}
+                    style={{ animationDelay: `${i * 0.15 + 1.5}s` }}
+
+                    
+                >
+                    
+                    <div className="chat-header">
                         <div className="chat-avatar" >
                             
                             {chat.img? <img src={chat.img} decoding="async" /> : (
